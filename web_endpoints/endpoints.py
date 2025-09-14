@@ -1,5 +1,5 @@
 from fastapi import APIRouter,Body,File,UploadFile,Form
-from data_Validation.datavalidation import Upload_request
+# from data_Validation.datavalidation import Upload_request
 import os ,tempfile
 from langchain import document_loaders
 import pytesseract
@@ -24,11 +24,11 @@ async def upload_doc(file:UploadFile=File(...)):
     
     uploaded_chunks = process_file(tmp_path,extension=suffix,file=file)
 
-    return {"message":upload_doc}
+    return {"message":uploaded_chunks}
 
 
 @router.post("/Response")
 async def responseapi(query:str):
 
-    result = query_response(query=query)
+    result = await query_response(query=query)
     return result

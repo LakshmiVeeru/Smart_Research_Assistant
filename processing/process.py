@@ -11,7 +11,8 @@ from langchain_community.document_loaders import TextLoader , PyPDFLoader,Docx2t
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_chroma.vectorstores import Chroma
 from uuid import uuid4
-from transformers import pipeline, AutoModelForSeq2SeqLM
+# from transformers import pipeline, AutoModelForSeq2SeqLM
+from LLM_proessing.openai_model import gemini_Call
 
 #embedding model
 embeddings = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
@@ -70,7 +71,7 @@ def process_file(file_path,extension,file):
     return "Document(s) successfully added"
 
 
-def query_response(query:str):
+async def query_response(query:str):
 
     filter_by_file = {"source": "my_document.pdf"}
 
@@ -83,32 +84,15 @@ def query_response(query:str):
     # )
 
     docs=vectorstore.similarity_search(query=query,k=5) #Top 3 matches
-    response = []
+    # response = []
     
     if not docs:
         return {"answer": "No relevant documents found.", "sources": []}
     
-    context =  "\n\n".join([d.page_content for d in docs])
+    context =  [d.page_content for d in docs]
 
-    # for doc in docs:
-    #     response.append(
-    #        {"Content":doc.page_content,
-    #         "metadata":doc.metadata}
-    #     )
+    response =  gemini_Call(user_question=query,chunks=context)
 
-    llm = pipeline("text2text-generation", model="google/flan-t5-large")
-
-    prompt = f"""Answer the question based only on the context below. 
-If the context does not contain enough information, say so.
-
-Context:
-{context}
-
-Question: {query}
-Answer:"""
-    
-    response = llm(prompt, max_length=300, do_sample=False)
-    print(response)
     source = [ {"Filename":d.metadata.get('source',''), "page":d.metadata.get('page_label','')} for d in docs]
 
     return {
